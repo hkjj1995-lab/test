@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NICE News Intelligence</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <!-- Auth Overlay -->
+    <div id="authOverlay" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#02227a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                <h2>NICE Intelligence</h2>
+            </div>
+            
+            <!-- Login View -->
+            <div id="loginView">
+                <p class="auth-subtitle">사번을 입력하여 로그인하세요.</p>
+                <div class="auth-form">
+                    <input type="text" id="loginEmpNo" placeholder="사번 입력">
+                    <button id="loginBtn" class="btn-primary">로그인</button>
+                    <button id="showSignupBtn" class="btn-link">계정이 없으신가요? 회원가입</button>
+                </div>
+            </div>
+
+            <!-- Signup View -->
+            <div id="signupView" style="display: none;">
+                <p class="auth-subtitle">회원가입 정보를 입력하세요.</p>
+                <div class="auth-form">
+                    <input type="text" id="signupEmpNo" placeholder="사번">
+                    <input type="text" id="signupName" placeholder="이름">
+                    <input type="text" id="signupPhone" placeholder="연락처 (예: 010-0000-0000)">
+                    <button id="signupBtn" class="btn-primary">회원가입</button>
+                    <button id="showLoginBtn" class="btn-link">이미 계정이 있으신가요? 로그인</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard (Initially Hidden) -->
+    <div id="mainDashboard" style="display: none;">
+        <!-- 세계 주요 도시 날씨 티커바 -->
+        <div id="weatherTicker" class="weather-ticker-bar">
+        <div class="ticker-content" id="tickerContent">
+            <!-- 날씨 데이터가 여기에 로드됩니다 -->
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo-area">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+                <span>NICE Intelligence</span>
+            </div>
+            <nav class="nav-tabs">
+                <button class="nav-tab active" data-query="NICE평가정보">Core Business</button>
+                <button class="nav-tab" data-query="KCB OR SCI평가정보">Competitors</button>
+                <button class="nav-tab" data-query="마이데이터 OR 핀테크">Industry Trends</button>
+                <button class="nav-tab" data-type="company">기업개황</button>
+                <button class="nav-tab" data-type="scrap">Saved Briefs</button>
+            </nav>
+            <div id="userGreeting" class="user-greeting">
+                <!-- 이름 + 환영합니다 노출 영역 -->
+            </div>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <main class="main-content">
+            <section class="page-header">
+                <div>
+                    <h1 id="pageTitle" class="headline">Intelligence Briefing</h1>
+                    <p class="text-muted" id="pageSubTitle" style="font-size: 14px; margin-top: 0.5rem;">Daily analysis of credit and data industry news.</p>
+                </div>
+                <div class="action-area">
+                    <button id="exportBtn" class="icon-btn" title="Export to CSV">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        <span>Export</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 기업개황 검색창 (기본 숨김) -->
+            <div id="companySearchArea" class="controls-row" style="display: none;">
+                <div class="search-input-group" style="width: 100%;">
+                    <input type="text" id="corpCodeInput" placeholder="공시대상회사 고유번호(8자리)를 입력하세요 (예: 00155029)">
+                    <button id="corpSearchBtn" style="background: var(--primary); color: white; padding: 0 1.5rem; border-radius: 0 8px 8px 0; border: none; cursor: pointer; font-family: inherit; font-size: 14px;">검색</button>
+                </div>
+            </div>
+
+            <div id="controlsRow" class="controls-row">
+                <div class="search-input-group">
+                    <input type="text" id="searchInput" placeholder="Search insights...">
+                    <button id="searchBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </button>
+                </div>
+                <div class="stats text-muted" style="font-size: 13px;">
+                    Updated <span id="lastUpdated">Just now</span>
+                </div>
+            </div>
+
+            <div id="loading" class="loading-area" style="display: none;">
+                <div class="spinner"></div>
+                <span>Analyzing latest data...</span>
+            </div>
+
+            <div id="newsGrid" class="news-grid">
+                <!-- News content populated by JS -->
+            </div>
+
+            <div id="companyInfoArea" class="company-info-area" style="display: none;">
+                <!-- Company info results populated by JS -->
+            </div>
+        </main>
+
+        <aside class="sidebar">
+            <div class="widget">
+                <h2 class="widget-title">Market Data</h2>
+                <div id="stockInfo" class="stock-display">
+                    <!-- Stock data will be injected here -->
+                    <div class="loading-placeholder" style="height: 100px;"></div>
+                </div>
+            </div>
+
+            <div class="widget">
+                <h2 class="widget-title">Briefing Stats</h2>
+                <div class="py-4 border-b">
+                    <div class="text-muted" style="font-size: 12px; margin-bottom: 4px;">TODAY'S COVERAGE</div>
+                    <div id="todayCount" style="font-size: 1.5rem; font-weight: 500;">0</div>
+                </div>
+                <div class="py-4">
+                    <div class="text-muted" style="font-size: 12px; margin-bottom: 4px;">SAVED INSIGHTS</div>
+                    <div id="scrapCount" style="font-size: 1.5rem; font-weight: 500;">0</div>
+                </div>
+            </div>
+            
+            <div class="widget" style="background: var(--primary); border: none;">
+                <h2 class="widget-title" style="color: rgba(255,255,255,0.7);">Intelligence Hub</h2>
+                <p style="color: white; font-size: 14px;">Professional-grade news monitoring for NICE Information Service.</p>
+            </div>
+        </aside>
+    </div> <!-- end mainDashboard -->
+
+    <script src="app.js"></script>
+</body>
+</html>
